@@ -273,34 +273,28 @@ struct ApplyACPresetIntent: AppIntent {
         let patch: [String: Any]
         let opt: [String]
         let values: [Int]
-        let phrase: String
 
         switch preset {
         case .sleepMode:
             patch = ["power": true, "mode": ACMode.cool.rawValue, "targetTemp": 25, "fanSpeed": FanSpeed.low.rawValue, "quiet": true, "turbo": false, "eco": false, "displayLight": false]
             opt = ["Pow", "Mod", "SetTem", "TemUn", "TemRec", "WdSpd", "Quiet", "Tur", "SvSt", "Lig"]
             values = [1, 1, 25, 0, 0, 1, 1, 0, 0, 0]
-            phrase = "sleep mode"
         case .quickCool:
             patch = ["power": true, "mode": ACMode.cool.rawValue, "targetTemp": 18, "fanSpeed": FanSpeed.high.rawValue, "turbo": true, "quiet": false, "eco": false, "displayLight": true]
             opt = ["Pow", "Mod", "SetTem", "TemUn", "TemRec", "WdSpd", "Tur", "Quiet", "SvSt", "Lig"]
             values = [1, 1, 18, 0, 0, 5, 1, 0, 0, 1]
-            phrase = "quick cool"
         case .ecoChill:
             patch = ["power": true, "mode": ACMode.cool.rawValue, "targetTemp": 26, "fanSpeed": FanSpeed.auto.rawValue, "eco": true, "turbo": false, "quiet": false, "displayLight": true]
             opt = ["Pow", "Mod", "SetTem", "TemUn", "TemRec", "WdSpd", "SvSt", "Tur", "Quiet", "Lig"]
             values = [1, 1, 26, 0, 0, 0, 1, 0, 0, 1]
-            phrase = "eco chill"
         case .turboOn:
             patch = ["power": true, "turbo": true]
             opt = ["Pow", "Tur"]
             values = [1, 1]
-            phrase = "turn on turbo mode"
         case .quietOn:
             patch = ["power": true, "quiet": true]
             opt = ["Pow", "Quiet"]
             values = [1, 1]
-            phrase = "turn on quiet mode"
         }
 
         if SiriLANRouter.hasBackendURL {
@@ -309,7 +303,6 @@ struct ApplyACPresetIntent: AppIntent {
                 return .result(dialog: "Activated \(preset.label) on your GREE AC.")
             } catch {
                 // Fall back to direct Wi-Fi LAN UDP
-                _ = phrase
             }
         }
         try await SiriLANRouter.sendLAN(opt: opt, values: values)

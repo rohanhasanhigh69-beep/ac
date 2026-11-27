@@ -24,9 +24,41 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Select latest Xcode
+      - name: Select Xcode with Installed Runtime
         run: |
-          sudo xcode-select -s /Applications/Xcode_16.2.app/Contents/Developer || true
+          RUNTIMES=$(xcrun simctl list runtimes || true)
+          echo "Installed runtimes:"
+          echo "$RUNTIMES"
+
+          SELECTED_DEV_DIR=""
+          for candidate in /Applications/Xcode_16.4.app /Applications/Xcode_16.3.app /Applications/Xcode_26*.app /Applications/Xcode*.app; do
+            [ -d "$candidate/Contents/Developer" ] || continue
+            SDK_BUILD=$(DEVELOPER_DIR="$candidate/Contents/Developer" xcodebuild -sdk iphonesimulator -version ProductBuildVersion 2>/dev/null || true)
+            SDK_VER=$(DEVELOPER_DIR="$candidate/Contents/Developer" xcodebuild -sdk iphonesimulator -version ProductVersion 2>/dev/null || true)
+            if [ -n "$SDK_BUILD" ] && echo "$RUNTIMES" | grep -q "$SDK_BUILD"; then
+              SELECTED_DEV_DIR="$candidate/Contents/Developer"
+              echo "Matched $candidate (SDK build $SDK_BUILD) with installed runtime."
+              break
+            elif [ -n "$SDK_VER" ] && echo "$RUNTIMES" | grep -qE "iOS ${SDK_VER}([[:space:]]|$)|\(${SDK_VER} "; then
+              SELECTED_DEV_DIR="$candidate/Contents/Developer"
+              echo "Matched $candidate (iOS SDK $SDK_VER) with installed runtime."
+              break
+            fi
+          done
+
+          if [ -z "$SELECTED_DEV_DIR" ]; then
+            if [ -d "/Applications/Xcode_16.4.app/Contents/Developer" ]; then
+              SELECTED_DEV_DIR="/Applications/Xcode_16.4.app/Contents/Developer"
+            elif [ -d "/Applications/Xcode_16.3.app/Contents/Developer" ]; then
+              SELECTED_DEV_DIR="/Applications/Xcode_16.3.app/Contents/Developer"
+            elif [ -d "/Applications/Xcode.app/Contents/Developer" ]; then
+              SELECTED_DEV_DIR="/Applications/Xcode.app/Contents/Developer"
+            fi
+          fi
+
+          if [ -n "$SELECTED_DEV_DIR" ]; then
+            sudo xcode-select -s "$SELECTED_DEV_DIR"
+          fi
           xcodebuild -version
 
       - name: Install XcodeGen
