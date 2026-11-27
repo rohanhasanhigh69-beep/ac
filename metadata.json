@@ -1,0 +1,6 @@
+{
+  "name": "GREE Smart AC Controller",
+  "description": "Personal GREE GS-18XZNA3V/I Smart AC Controller, persistent shutdown scheduler, and native SwiftUI iOS + Siri App Intents companion.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
