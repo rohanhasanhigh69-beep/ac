@@ -42,6 +42,9 @@ async function collectFiles(dir: string, results: ProjectFileEntry[]): Promise<v
       if (entry.isDirectory()) {
         await collectFiles(abs, results);
       } else if (entry.isFile()) {
+        if (/\.(png|jpe?g|webp|ico|mobileprovision|p12|ipa)$/i.test(entry.name)) {
+          continue;
+        }
         const content = await fs.readFile(abs, 'utf8');
         const rel = path.relative(ROOT_DIR, abs).replace(/\\/g, '/');
         results.push({

@@ -50,6 +50,68 @@ test('parseSiriCommand parses all required Siri commands and arbitrary durations
   if (combo.intent === 'turn_on_for_duration') {
     assert.equal(combo.durationSeconds, 5400);
   }
+
+  const h5TempIn = parseSiriCommand('Hey Siri, turn on AC for 5 hours in 23°C.');
+  assert.equal(h5TempIn.intent, 'turn_on_for_duration');
+  if (h5TempIn.intent === 'turn_on_for_duration') {
+    assert.equal(h5TempIn.durationSeconds, 5 * 3600);
+    assert.equal(h5TempIn.targetTemp, 23);
+  }
+
+  const h5TempLedOff = parseSiriCommand('Turn on AC for 5 hours in 23 degrees with LED off');
+  assert.equal(h5TempLedOff.intent, 'turn_on_for_duration');
+  if (h5TempLedOff.intent === 'turn_on_for_duration') {
+    assert.equal(h5TempLedOff.durationSeconds, 5 * 3600);
+    assert.equal(h5TempLedOff.targetTemp, 23);
+    assert.equal(h5TempLedOff.displayLight, false);
+  }
+
+  assert.deepEqual(parseSiriCommand('Hey Siri, turn off the LED.'), {
+    intent: 'set_display_light',
+    displayLight: false,
+  });
+  assert.deepEqual(parseSiriCommand('Hey Siri, turn on the LED.'), {
+    intent: 'set_display_light',
+    displayLight: true,
+  });
+  assert.deepEqual(parseSiriCommand('Turn off AC display light'), {
+    intent: 'set_display_light',
+    displayLight: false,
+  });
+  assert.deepEqual(parseSiriCommand('Hey Siri, set AC mode to cool.'), {
+    intent: 'set_mode',
+    mode: AcMode.Cool,
+  });
+  assert.deepEqual(parseSiriCommand('Hey Siri, set AC fan to auto.'), {
+    intent: 'set_fan_speed',
+    fanSpeed: FanSpeed.Auto,
+  });
+  assert.deepEqual(parseSiriCommand('Hey Siri, sleep mode.'), {
+    intent: 'apply_preset',
+    preset: 'sleep',
+  });
+  assert.deepEqual(parseSiriCommand('Hey Siri, quick cool.'), {
+    intent: 'apply_preset',
+    preset: 'quick_cool',
+  });
+  assert.deepEqual(parseSiriCommand('Hey Siri, eco chill.'), {
+    intent: 'apply_preset',
+    preset: 'eco_chill',
+  });
+  assert.deepEqual(parseSiriCommand('Hey Siri, turn on turbo mode.'), {
+    intent: 'set_feature',
+    feature: 'turbo',
+    enabled: true,
+  });
+  assert.deepEqual(parseSiriCommand('Hey Siri, turn off quiet mode.'), {
+    intent: 'set_feature',
+    feature: 'quiet',
+    enabled: false,
+  });
+  assert.deepEqual(parseSiriCommand('Hey Siri, make it cooler by 2 degrees.'), {
+    intent: 'adjust_temperature',
+    delta: -2,
+  });
 });
 
 test('parseDurationToSeconds handles decimal hours and spoken phrases', () => {

@@ -1,7 +1,9 @@
 import crypto from 'node:crypto';
 import {
+  AcMode,
   AcState,
   CommandSource,
+  FanSpeed,
   ScheduledTimer,
   buildGreeCommandPayload,
   computeScheduledShutdown,
@@ -261,6 +263,9 @@ export async function createOrReplaceDurationTimer(options: {
   source: CommandSource;
   turnOnAc?: boolean;
   targetTemp?: number;
+  mode?: AcMode;
+  fanSpeed?: FanSpeed;
+  displayLight?: boolean;
 }): Promise<{
   timer: ScheduledTimer;
   acState: AcState;
@@ -303,6 +308,21 @@ export async function createOrReplaceDurationTimer(options: {
     const patch: Partial<AcState> = { power: true };
     if (options.targetTemp !== undefined) {
       patch.targetTemp = options.targetTemp;
+    }
+    if (options.mode !== undefined) {
+      patch.mode = options.mode;
+    } else if (options.source === 'siri') {
+      patch.mode = AcMode.Cool;
+    }
+    if (options.fanSpeed !== undefined) {
+      patch.fanSpeed = options.fanSpeed;
+    } else if (options.source === 'siri') {
+      patch.fanSpeed = FanSpeed.Auto;
+    }
+    if (options.displayLight !== undefined) {
+      patch.displayLight = options.displayLight;
+    } else if (options.source === 'siri') {
+      patch.displayLight = true;
     }
     store.acState = {
       ...store.acState,

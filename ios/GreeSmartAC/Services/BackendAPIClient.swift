@@ -73,14 +73,26 @@ final class BackendAPIClient: Sendable {
         return try await perform(req, as: ACControlResponse.self)
     }
 
-    func createTimer(durationSeconds: Int, label: String?, turnOnAc: Bool, targetTemp: Int? = nil) async throws -> CreateTimerResponse {
+    func createTimer(
+        durationSeconds: Int,
+        label: String?,
+        turnOnAc: Bool,
+        targetTemp: Int? = nil,
+        mode: ACMode? = nil,
+        fanSpeed: FanSpeed? = nil,
+        displayLight: Bool? = nil,
+        source: String = "ios_app"
+    ) async throws -> CreateTimerResponse {
         var payload: [String: Any] = [
             "durationSeconds": durationSeconds,
             "turnOnAc": turnOnAc,
-            "source": "ios_app",
+            "source": source,
         ]
         if let label { payload["label"] = label }
         if let targetTemp { payload["targetTemp"] = targetTemp }
+        if let mode { payload["mode"] = mode.rawValue }
+        if let fanSpeed { payload["fanSpeed"] = fanSpeed.rawValue }
+        if let displayLight { payload["displayLight"] = displayLight }
         let req = try buildRequest(path: "/api/timers", method: "POST", body: payload)
         return try await perform(req, as: CreateTimerResponse.self)
     }

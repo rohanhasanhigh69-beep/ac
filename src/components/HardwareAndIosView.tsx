@@ -440,9 +440,9 @@ export function HardwareAndIosView({
           <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-4 text-xs text-slate-700">
             <div>
               <strong className="font-semibold text-slate-900">
-                1. Recommended Reliable Path (Home Relay + HTTPS):
+                1. Free Remote Access Without a VPS or Domain:
               </strong>{' '}
-              Run this Node/Express server on an always-on home device (Raspberry Pi, mini-PC, or Docker host) on the same Wi-Fi as your GS-18XZNA3V/I and expose it via Cloudflare Tunnel or Tailscale Funnel. Your iPhone controls the AC over mobile data with zero dependence on GREE&apos;s undocumented cloud signatures.
+              Run this backend on your Windows PC on the same Wi-Fi as your GS-18XZNA3V/I and start a free Cloudflare Quick Tunnel (<code className="font-mono">cloudflared tunnel --url http://localhost:3000</code>). Paste the generated <code className="font-mono">https://*.trycloudflare.com</code> URL and your Bearer token into iPhone Settings or an Apple Shortcut calling <code className="font-mono">POST /api/siri/command</code>.
             </div>
             <div>
               <strong className="font-semibold text-slate-900">
@@ -452,9 +452,9 @@ export function HardwareAndIosView({
             </div>
             <div>
               <strong className="font-semibold text-slate-900">
-                3. GitHub Actions macOS IPA Build (for Windows):
+                3. Native iOS .ipa &amp; Apple Shortcuts:
               </strong>{' '}
-              Add your Apple Developer secrets in GitHub Repository Settings → Secrets: <code className="font-mono">APPLE_CERT_P12_BASE64</code>, <code className="font-mono">APPLE_CERT_PASSWORD</code>, <code className="font-mono">APPLE_PROVISIONING_PROFILE_BASE64</code>, and <code className="font-mono">APPLE_TEAM_ID</code>.
+              Use Apple&apos;s built-in Shortcuts app with <code className="font-mono">POST /api/siri/command</code> + <code className="font-mono">Authorization: Bearer &lt;token&gt;</code> immediately with zero signing, or add <code className="font-mono">APPLE_CERT_P12_BASE64</code>, <code className="font-mono">APPLE_CERT_PASSWORD</code>, <code className="font-mono">APPLE_PROVISIONING_PROFILE_BASE64</code>, and <code className="font-mono">APPLE_TEAM_ID</code> to GitHub Secrets to export the signed <code className="font-mono">.ipa</code>.
             </div>
           </div>
         </section>

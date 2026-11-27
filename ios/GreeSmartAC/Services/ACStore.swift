@@ -50,14 +50,56 @@ final class ACStore: ObservableObject {
     func refresh() async {
         isLoading = true
         defer { isLoading = false }
+
+        let backendURL = KeychainHelper.read(for: .backendURL).trimmingCharacters(in: .whitespacesAndNewlines)
+        if !backendURL.isEmpty {
+            do {
+                let snapshot = try await api.fetchStatus()
+                acState = snapshot.acState
+                device = snapshot.device
+                timers = snapshot.timers
+                errorMessage = nil
+                return
+            } catch {
+                // Fall through to direct home Wi-Fi LAN query if configured
+                if await refreshFromDirectLAN() {
+                    return
+                }
+                errorMessage = error.localizedDescription
+                return
+            }
+        }
+
+        if await refreshFromDirectLAN() {
+            return
+        }
+        errorMessage = "Configure Home Wi-Fi LAN (IP/MAC/Key) or Backend URL in Settings."
+    }
+
+    private func refreshFromDirectLAN() async -> Bool {
+        let ip = KeychainHelper.read(for: .lanIP)
+        let mac = KeychainHelper.read(for: .lanMAC)
+        let key = KeychainHelper.read(for: .lanAESKey)
+        guard !ip.isEmpty, !mac.isEmpty, key.count == 16 else {
+            return false
+        }
+        let useV2 = KeychainHelper.read(for: .lanCipherVersion) != "v1"
         do {
-            let snapshot = try await api.fetchStatus()
-            acState = snapshot.acState
-            device = snapshot.device
-            timers = snapshot.timers
+            let map = try await lanClient.queryStatus(ip: ip, mac: mac, deviceKey: key, useCipherV2: useV2)
+            if let pow = map["Pow"] { acState.power = pow == 1 }
+            if let mod = map["Mod"], let m = ACMode(rawValue: mod) { acState.mode = m }
+            if let tem = map["SetTem"] { acState.targetTemp = min(30, max(16, tem)) }
+            if let spd = map["WdSpd"], let f = FanSpeed(rawValue: spd) { acState.fanSpeed = f }
+            if let lig = map["Lig"] { acState.displayLight = lig == 1 }
+            if let rawSen = map["TemSen"] {
+                acState.indoorTemp = rawSen >= 40 ? rawSen - 40 : rawSen
+            }
+            acState.lastSyncedVia = "lan_udp"
             errorMessage = nil
+            return true
         } catch {
             errorMessage = error.localizedDescription
+            return false
         }
     }
 
@@ -67,7 +109,7 @@ final class ACStore: ObservableObject {
 
     func setTemperature(_ temp: Int) async {
         let clamped = min(30, max(16, temp))
-        await sendPatch(["targetTemp": clamped], opt: ["SetTem", "TemUn"], values: [clamped, 0])
+        await sendPatch(["targetTemp": clamped], opt: ["SetTem", "TemUn", "TemRec"], values: [clamped, 0, 0])
     }
 
     func setMode(_ mode: ACMode) async {
@@ -76,6 +118,10 @@ final class ACStore: ObservableObject {
 
     func setFanSpeed(_ speed: FanSpeed) async {
         await sendPatch(["fanSpeed": speed.rawValue], opt: ["WdSpd"], values: [speed.rawValue])
+    }
+
+    func setDisplayLight(_ on: Bool) async {
+        await sendPatch(["displayLight": on], opt: ["Lig"], values: [on ? 1 : 0])
     }
 
     func scheduleTurnOnTimer(durationSeconds: Int, label: String? = nil) async {
@@ -112,30 +158,57 @@ final class ACStore: ObservableObject {
     }
 
     private func sendPatch(_ patch: [String: Any], opt: [String], values: [Int]) async {
-        // Attempt direct home Wi-Fi UDP dispatch if Keychain LAN details exist (lowest latency)
+        // Attempt direct home Wi-Fi UDP dispatch if Keychain LAN details exist (works even when PC is OFF)
         let ip = KeychainHelper.read(for: .lanIP)
         let mac = KeychainHelper.read(for: .lanMAC)
         let key = KeychainHelper.read(for: .lanAESKey)
+        var lanDelivered = false
+        var lanError: Error?
+
         if !ip.isEmpty, !mac.isEmpty, key.count == 16 {
-            let useV2 = device?.cipherVersion == "v2"
-            try? await lanClient.sendCommand(
-                ip: ip,
-                mac: mac,
-                deviceKey: key,
-                opt: opt,
-                values: values,
-                useCipherV2: useV2
-            )
+            let savedCipher = KeychainHelper.read(for: .lanCipherVersion)
+            let useV2 = savedCipher.isEmpty ? (device?.cipherVersion != "v1") : (savedCipher != "v1")
+            do {
+                try await lanClient.sendCommand(
+                    ip: ip,
+                    mac: mac,
+                    deviceKey: key,
+                    opt: opt,
+                    values: values,
+                    useCipherV2: useV2
+                )
+                lanDelivered = true
+            } catch {
+                lanError = error
+            }
         }
 
-        // Always sync state + auto-OFF cancellation with remote backend
-        do {
-            let res = try await api.controlAC(patch: patch)
-            acState = res.acState
-            timers = res.timers
+        let backendURL = KeychainHelper.read(for: .backendURL).trimmingCharacters(in: .whitespacesAndNewlines)
+        if !backendURL.isEmpty {
+            do {
+                let res = try await api.controlAC(patch: patch)
+                acState = res.acState
+                timers = res.timers
+                errorMessage = nil
+                return
+            } catch {
+                if !lanDelivered {
+                    errorMessage = lanError?.localizedDescription ?? error.localizedDescription
+                    return
+                }
+            }
+        }
+
+        if lanDelivered {
+            if let pow = patch["power"] as? Bool { acState.power = pow }
+            if let temp = patch["targetTemp"] as? Int { acState.targetTemp = temp }
+            if let mod = patch["mode"] as? Int, let m = ACMode(rawValue: mod) { acState.mode = m }
+            if let spd = patch["fanSpeed"] as? Int, let f = FanSpeed(rawValue: spd) { acState.fanSpeed = f }
+            if let lig = patch["displayLight"] as? Bool { acState.displayLight = lig }
+            acState.lastSyncedVia = "lan_udp"
             errorMessage = nil
-        } catch {
-            errorMessage = error.localizedDescription
+        } else {
+            errorMessage = lanError?.localizedDescription ?? "Configure Home Wi-Fi LAN or Backend URL in Settings."
         }
     }
 }

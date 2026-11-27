@@ -7,6 +7,7 @@ enum KeychainKey: String {
     case lanIP = "com.personal.GreeSmartAC.lanIP"
     case lanMAC = "com.personal.GreeSmartAC.lanMAC"
     case lanAESKey = "com.personal.GreeSmartAC.lanAESKey"
+    case lanCipherVersion = "com.personal.GreeSmartAC.lanCipherVersion"
 }
 
 enum KeychainHelper {

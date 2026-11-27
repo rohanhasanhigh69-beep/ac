@@ -10,10 +10,17 @@ const SAMPLE_SIRI_PHRASES = [
   'Hey Siri, turn on AC.',
   'Hey Siri, turn off AC.',
   'Hey Siri, set AC temperature to 23 degrees.',
-  'Hey Siri, turn on AC for 55 minutes.',
-  'Hey Siri, turn on AC for 5 hours.',
-  'Hey Siri, turn on AC for 6 hours.',
-  'Hey Siri, turn on AC for 1 hour 30 minutes.',
+  'Hey Siri, turn on AC for 5 hours in 23°C.',
+  'Hey Siri, turn off the LED.',
+  'Hey Siri, turn on the LED.',
+  'Hey Siri, sleep mode.',
+  'Hey Siri, quick cool.',
+  'Hey Siri, eco chill.',
+  'Hey Siri, turn on turbo mode.',
+  'Hey Siri, turn on quiet mode.',
+  'Hey Siri, make it cooler by 2 degrees.',
+  'Hey Siri, set AC mode to cool.',
+  'Hey Siri, set AC fan to auto.',
   'Hey Siri, cancel AC timer.',
 ];
 
@@ -167,28 +174,58 @@ export function SiriIntentsView({ onCommandExecuted }: SiriIntentsViewProps) {
           {[
             {
               intent: 'TurnOnACIntent',
-              siri: 'Turn on AC in GREE Smart AC',
-              behavior: 'Sends Power ON to GS-18XZNA3V/I',
+              siri: 'Turn on AC in GREE AC',
+              behavior: 'Power ON (Cool, Auto fan, LED ON) via Backend or direct Wi-Fi',
             },
             {
               intent: 'TurnOffACIntent',
-              siri: 'Turn off AC in GREE Smart AC',
+              siri: 'Turn off AC in GREE AC',
               behavior: 'Turns OFF AC and cancels pending OFF timers',
             },
             {
               intent: 'SetACTemperatureIntent',
-              siri: 'Set AC temperature to 23°C',
+              siri: 'Set AC temperature in GREE AC',
               behavior: 'Validates 16–30°C and updates SetTem',
             },
             {
               intent: 'TurnOnACForDurationIntent',
-              siri: 'Turn on AC for [N] [minutes/hours]',
-              behavior: 'Turns ON AC + creates persistent server shutdown timer',
+              siri: 'Turn on AC for duration in GREE AC',
+              behavior: 'Turns ON AC (Cool/Auto/LED ON + optional temp) & creates shutdown timer',
             },
             {
-              intent: 'CancelACTimerIntent',
-              siri: 'Cancel AC timer in GREE Smart AC',
-              behavior: 'Cancels active scheduled shutdown',
+              intent: 'ApplyACPresetIntent',
+              siri: 'Sleep mode AC / Quick cool AC / Eco chill AC in GREE AC',
+              behavior: 'One-tap Sleep (25°C Quiet LED Off), Quick Cool (18°C Turbo), or Eco Chill (26°C)',
+            },
+            {
+              intent: 'SetACModeIntent',
+              siri: 'Set AC mode in GREE AC',
+              behavior: 'Switches Mod (Auto, Cool, Dry, Fan, Heat) and fan speed',
+            },
+            {
+              intent: 'SetACFanSpeedIntent',
+              siri: 'Set AC fan speed in GREE AC',
+              behavior: 'Sets WdSpd (Auto, Low, Med-Low, Medium, Med-High, High)',
+            },
+            {
+              intent: 'SetACDisplayLightIntent',
+              siri: 'Turn off AC LED in GREE AC',
+              behavior: 'Toggles front LED display panel (Lig = 1 or 0)',
+            },
+            {
+              intent: 'SetACTurboIntent / SetACQuietIntent / SetACEcoIntent / SetACHealthIntent',
+              siri: 'Available in Apple Shortcuts → GREE AC',
+              behavior: 'Dedicated toggles for Turbo, Quiet, Eco Saver, and Health Ionizer',
+            },
+            {
+              intent: 'SetACSwingIntent / AdjustACTemperatureIntent',
+              siri: 'Available in Apple Shortcuts → GREE AC',
+              behavior: 'Vertical louver swing angle & ±1–5°C cooler/warmer step controls',
+            },
+            {
+              intent: 'CancelACTimerIntent / GetACStatusIntent',
+              siri: 'Cancel AC timer / Check AC status in GREE AC',
+              behavior: 'Cancels active shutdown or speaks live power, temp & mode',
             },
           ].map((row) => (
             <div key={row.intent} className="p-3">

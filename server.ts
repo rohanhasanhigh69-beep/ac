@@ -233,6 +233,20 @@ async function bootstrap() {
         typeof req.body?.targetTemp === 'number'
           ? clampTemperature(req.body.targetTemp)
           : undefined;
+      const mode =
+        typeof req.body?.mode === 'number' &&
+        Object.values(AcMode).includes(req.body.mode)
+          ? (req.body.mode as AcMode)
+          : undefined;
+      const fanSpeed =
+        typeof req.body?.fanSpeed === 'number' &&
+        Object.values(FanSpeed).includes(req.body.fanSpeed)
+          ? (req.body.fanSpeed as FanSpeed)
+          : undefined;
+      const displayLight =
+        typeof req.body?.displayLight === 'boolean'
+          ? req.body.displayLight
+          : undefined;
       const source =
         req.body?.source === 'ios_app' || req.body?.source === 'siri'
           ? req.body.source
@@ -244,6 +258,9 @@ async function bootstrap() {
         source,
         turnOnAc,
         targetTemp,
+        mode,
+        fanSpeed,
+        displayLight,
       });
       const store = await loadStore();
       res.status(201).json({
@@ -314,14 +331,31 @@ async function bootstrap() {
 
     switch (parsed.intent) {
       case 'turn_on': {
+        const patch: {
+          power: boolean;
+          mode: AcMode;
+          fanSpeed: FanSpeed;
+          displayLight: boolean;
+          targetTemp?: number;
+        } = {
+          power: true,
+          mode: parsed.mode ?? AcMode.Cool,
+          fanSpeed: parsed.fanSpeed ?? FanSpeed.Auto,
+          displayLight: parsed.displayLight ?? true,
+        };
+        if (parsed.targetTemp !== undefined) {
+          patch.targetTemp = parsed.targetTemp;
+        }
+        const detailSuffix =
+          parsed.targetTemp !== undefined ? ` at ${parsed.targetTemp}°C` : '';
         const result = await applyAcPatch(
-          { power: true },
+          patch,
           'siri',
-          'Siri: Turn on AC',
+          `Siri: Turn on AC${detailSuffix}`,
         );
         res.json({
           parsed,
-          spokenResponse: `GREE AC is now on at ${result.acState.targetTemp}°C (${MODE_LABELS[result.acState.mode]} mode).`,
+          spokenResponse: `GREE AC is now on at ${result.acState.targetTemp}°C (${MODE_LABELS[result.acState.mode]} mode, ${FAN_LABELS[result.acState.fanSpeed]} fan).`,
           acState: result.acState,
           timers: result.timers,
           activity: (await loadStore()).activity,
@@ -392,6 +426,130 @@ async function bootstrap() {
         });
         return;
       }
+      case 'set_display_light': {
+        const result = await applyAcPatch(
+          { displayLight: parsed.displayLight },
+          'siri',
+          `Siri: Display LED ${parsed.displayLight ? 'ON' : 'OFF'}`,
+        );
+        res.json({
+          parsed,
+          spokenResponse: `Turned ${result.acState.displayLight ? 'on' : 'off'} the GREE AC display LED.`,
+          acState: result.acState,
+          timers: result.timers,
+          activity: (await loadStore()).activity,
+        });
+        return;
+      }
+      case 'set_feature': {
+        const featureNames = {
+          turbo: 'Turbo',
+          quiet: 'Quiet',
+          eco: 'Eco',
+          health: 'Health',
+        } as const;
+        const result = await applyAcPatch(
+          { [parsed.feature]: parsed.enabled },
+          'siri',
+          `Siri: ${featureNames[parsed.feature]} ${parsed.enabled ? 'ON' : 'OFF'}`,
+        );
+        res.json({
+          parsed,
+          spokenResponse: `Turned ${parsed.enabled ? 'on' : 'off'} GREE AC ${featureNames[parsed.feature]} mode.`,
+          acState: result.acState,
+          timers: result.timers,
+          activity: (await loadStore()).activity,
+        });
+        return;
+      }
+      case 'set_swing': {
+        const result = await applyAcPatch(
+          { swingVertical: parsed.swingVertical },
+          'siri',
+          `Siri: Vertical Swing (${SwingVertical[parsed.swingVertical]})`,
+        );
+        res.json({
+          parsed,
+          spokenResponse:
+            parsed.swingVertical === SwingVertical.Default
+              ? 'Turned off GREE AC vertical swing.'
+              : `Set GREE AC vertical swing to ${SwingVertical[parsed.swingVertical]}.`,
+          acState: result.acState,
+          timers: result.timers,
+          activity: (await loadStore()).activity,
+        });
+        return;
+      }
+      case 'adjust_temperature': {
+        const nextTemp = clampTemperature(store.acState.targetTemp + parsed.delta);
+        const result = await applyAcPatch(
+          { targetTemp: nextTemp },
+          'siri',
+          `Siri: Adjust temperature ${parsed.delta > 0 ? `+${parsed.delta}` : parsed.delta}°C → ${nextTemp}°C`,
+        );
+        res.json({
+          parsed,
+          spokenResponse: `Adjusted GREE AC target temperature to ${result.acState.targetTemp}°C.`,
+          acState: result.acState,
+          timers: result.timers,
+          activity: (await loadStore()).activity,
+        });
+        return;
+      }
+      case 'apply_preset': {
+        const presetPatch =
+          parsed.preset === 'sleep'
+            ? {
+                power: true,
+                mode: AcMode.Cool,
+                targetTemp: 25,
+                fanSpeed: FanSpeed.Low,
+                quiet: true,
+                turbo: false,
+                eco: false,
+                displayLight: false,
+              }
+            : parsed.preset === 'quick_cool'
+              ? {
+                  power: true,
+                  mode: AcMode.Cool,
+                  targetTemp: 18,
+                  fanSpeed: FanSpeed.High,
+                  turbo: true,
+                  quiet: false,
+                  eco: false,
+                  displayLight: true,
+                }
+              : {
+                  power: true,
+                  mode: AcMode.Cool,
+                  targetTemp: 26,
+                  fanSpeed: FanSpeed.Auto,
+                  eco: true,
+                  turbo: false,
+                  quiet: false,
+                  displayLight: true,
+                };
+        const presetLabel =
+          parsed.preset === 'sleep'
+            ? 'Sleep Mode (25°C, Quiet, LED OFF)'
+            : parsed.preset === 'quick_cool'
+              ? 'Quick Cool (18°C, Turbo, High Fan)'
+              : 'Eco Chill (26°C, Eco, Auto Fan)';
+        const result = await applyAcPatch(
+          presetPatch,
+          'siri',
+          `Siri Preset: ${presetLabel}`,
+        );
+        res.json({
+          parsed,
+          spokenResponse: `Activated ${presetLabel} on your GREE AC.`,
+          acState: result.acState,
+          timers: result.timers,
+          activity: (await loadStore()).activity,
+        });
+        return;
+      }
       case 'turn_on_for_duration': {
         const result = await createOrReplaceDurationTimer({
           durationSeconds: parsed.durationSeconds,
@@ -399,13 +557,16 @@ async function bootstrap() {
           source: 'siri',
           turnOnAc: true,
           targetTemp: parsed.targetTemp,
+          mode: parsed.mode ?? AcMode.Cool,
+          fanSpeed: parsed.fanSpeed ?? FanSpeed.Auto,
+          displayLight: parsed.displayLight ?? true,
         });
         const offTimeFormatted = new Date(
           result.timer.scheduledOffAt,
         ).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
         res.json({
           parsed,
-          spokenResponse: `GREE AC is on and scheduled to turn off automatically in ${formatDurationHuman(parsed.durationSeconds)} at ${offTimeFormatted}.`,
+          spokenResponse: `GREE AC is on at ${result.acState.targetTemp}°C (${MODE_LABELS[result.acState.mode]} mode, ${FAN_LABELS[result.acState.fanSpeed]} fan) and scheduled to turn off automatically in ${formatDurationHuman(parsed.durationSeconds)} at ${offTimeFormatted}.`,
           acState: result.acState,
           timer: result.timer,
           timers: result.timers,
@@ -454,7 +615,7 @@ async function bootstrap() {
         res.status(422).json({
           parsed,
           error:
-            'Could not match a supported AC command. Try "Turn on AC for 5 hours" or "Set AC temperature to 23 degrees".',
+            'Could not match a supported AC command. Try "Turn on AC for 5 hours in 23°C", "Turn off the LED", or "Set AC temperature to 23 degrees".',
         });
       }
     }

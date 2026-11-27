@@ -98,6 +98,117 @@ enum DurationUnit: String, Codable, CaseIterable, AppEnum, Sendable {
     }
 }
 
+enum DisplayLightState: String, Codable, CaseIterable, AppEnum, Sendable {
+    case on
+    case off
+
+    var label: String {
+        switch self {
+        case .on: return "On"
+        case .off: return "Off"
+        }
+    }
+
+    static var typeDisplayRepresentation: TypeDisplayRepresentation {
+        "Display Light"
+    }
+
+    static var caseDisplayRepresentations: [DisplayLightState: DisplayRepresentation] {
+        [
+            .on: "On",
+            .off: "Off",
+        ]
+    }
+}
+
+enum SwingVerticalMode: Int, Codable, CaseIterable, Identifiable, AppEnum, Sendable {
+    case `default` = 0
+    case full = 1
+    case fixedTop = 2
+    case fixedUpperMid = 3
+    case fixedMid = 4
+    case fixedLowerMid = 5
+    case fixedBottom = 6
+
+    var id: Int { rawValue }
+
+    var label: String {
+        switch self {
+        case .default: return "Off"
+        case .full: return "Full Swing"
+        case .fixedTop: return "Top"
+        case .fixedUpperMid: return "Upper-Mid"
+        case .fixedMid: return "Middle"
+        case .fixedLowerMid: return "Lower-Mid"
+        case .fixedBottom: return "Bottom"
+        }
+    }
+
+    static var typeDisplayRepresentation: TypeDisplayRepresentation {
+        "Vertical Swing"
+    }
+
+    static var caseDisplayRepresentations: [SwingVerticalMode: DisplayRepresentation] {
+        [
+            .default: "Off (Default)",
+            .full: "Full Swing",
+            .fixedTop: "Top",
+            .fixedUpperMid: "Upper-Mid",
+            .fixedMid: "Middle",
+            .fixedLowerMid: "Lower-Mid",
+            .fixedBottom: "Bottom",
+        ]
+    }
+}
+
+enum ACPreset: String, Codable, CaseIterable, AppEnum, Sendable {
+    case sleepMode
+    case quickCool
+    case ecoChill
+    case turboOn
+    case quietOn
+
+    var label: String {
+        switch self {
+        case .sleepMode: return "Sleep Mode (25°C, Quiet, LED Off)"
+        case .quickCool: return "Quick Cool (18°C, Turbo, High Fan)"
+        case .ecoChill: return "Eco Chill (26°C, Eco, Auto Fan)"
+        case .turboOn: return "Turbo Cooling On"
+        case .quietOn: return "Quiet Mode On"
+        }
+    }
+
+    static var typeDisplayRepresentation: TypeDisplayRepresentation {
+        "AC Preset"
+    }
+
+    static var caseDisplayRepresentations: [ACPreset: DisplayRepresentation] {
+        [
+            .sleepMode: "Sleep Mode (25°C, Quiet, LED Off)",
+            .quickCool: "Quick Cool (18°C, Turbo, High Fan)",
+            .ecoChill: "Eco Chill (26°C, Eco, Auto Fan)",
+            .turboOn: "Turbo Cooling On",
+            .quietOn: "Quiet Mode On",
+        ]
+    }
+}
+
+enum TemperatureStepDirection: String, Codable, CaseIterable, AppEnum, Sendable {
+    case cooler
+    case warmer
+
+    static var typeDisplayRepresentation: TypeDisplayRepresentation {
+        "Temperature Step"
+    }
+
+    static var caseDisplayRepresentations: [TemperatureStepDirection: DisplayRepresentation] {
+        [
+            .cooler: "Cooler (-)",
+            .warmer: "Warmer (+)",
+        ]
+    }
+}
+
 struct ACState: Codable, Sendable {
     let model: String
     var power: Bool

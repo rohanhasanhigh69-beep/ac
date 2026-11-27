@@ -8,6 +8,9 @@ struct DashboardView: View {
     @State private var editingTimer: ScheduledTimer?
 
     private var connectionLabel: String {
+        if store.acState.lastSyncedVia == "lan_udp" {
+            return "Home Wi-Fi LAN"
+        }
         switch store.device?.connectionStatus {
         case "lan_connected": return "Home Wi-Fi LAN"
         case "cloud_connected": return "GREE Cloud"
@@ -28,7 +31,7 @@ struct DashboardView: View {
                 .padding()
             }
             .background(Color(.systemGroupedBackground))
-            .navigationTitle("GREE Smart AC")
+            .navigationTitle("GREE AC")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
@@ -190,6 +193,17 @@ struct DashboardView: View {
                     }
                 }
                 .pickerStyle(.segmented)
+            }
+
+            HStack {
+                Label("Front Display LED", systemImage: store.acState.displayLight ? "lightbulb.fill" : "lightbulb")
+                    .font(.subheadline.weight(.medium))
+                Spacer()
+                Toggle("", isOn: Binding(
+                    get: { store.acState.displayLight },
+                    set: { val in Task { await store.setDisplayLight(val) } }
+                ))
+                .labelsHidden()
             }
         }
         .padding()

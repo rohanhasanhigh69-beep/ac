@@ -43,17 +43,41 @@ jobs:
             echo "has_signing=true" >> "$GITHUB_OUTPUT"
           else
             echo "has_signing=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Apple signing secrets not configured yet. Running unsigned simulator verification build. Add APPLE_CERT_P12_BASE64, APPLE_CERT_PASSWORD, APPLE_PROVISIONING_PROFILE_BASE64, and APPLE_TEAM_ID to export a signed .ipa."
+            echo "::notice::Apple signing secrets not configured. Building unsigned .ipa for AltStore / Sideloadly sideloading."
           fi
 
-      - name: Verify Swift Compilation (Unsigned Simulator Build)
+      - name: Build Unsigned iOS App (For AltStore / Sideloadly)
         if: steps.signing_check.outputs.has_signing == 'false'
         run: |
           xcodebuild build \
             -project "${{ env.XCODE_PROJECT }}" \
             -scheme "${{ env.SCHEME }}" \
-            -destination 'generic/platform=iOS Simulator' \
-            CODE_SIGNING_ALLOWED=NO
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath ios/build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
+
+      - name: Package Unsigned IPA
+        if: steps.signing_check.outputs.has_signing == 'false'
+        run: |
+          APP_PATH=$(find ios/build/DerivedData/Build/Products/Release-iphoneos -maxdepth 1 -name "*.app" | head -n 1)
+          if [[ -z "$APP_PATH" ]]; then
+            echo "Error: Could not locate compiled .app bundle."
+            exit 1
+          fi
+          mkdir -p ios/build/Payload ios/build/ipa
+          cp -R "$APP_PATH" ios/build/Payload/
+          (cd ios/build && zip -qr ipa/GreeSmartAC-unsigned.ipa Payload)
+
+      - name: Upload Unsigned IPA Artifact
+        if: steps.signing_check.outputs.has_signing == 'false'
+        uses: actions/upload-artifact@v4
+        with:
+          name: GreeSmartAC-IPA
+          path: ios/build/ipa/GreeSmartAC-unsigned.ipa
+          retention-days: 30
 
       - name: Import Apple Signing Certificate & Provisioning Profile
         if: steps.signing_check.outputs.has_signing == 'true'
